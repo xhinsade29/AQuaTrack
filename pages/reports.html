@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports &amp; Analytics – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="bar-chart-3" style="width:18px;height:18px;"></i> Management Reports</h3>
+                        <div style="display:flex;gap:8px;" class="no-print">
+                            <button type="button" class="btn btn-outline" id="exportCsvBtn">
+                                <i data-lucide="download" style="width:15px;height:15px;"></i> Export CSV
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="window.print()">
+                                <i data-lucide="printer" style="width:15px;height:15px;"></i> Print Report
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar no-print">
+                            <div class="toolbar-filters">
+                                <select id="reportTypeSelect" class="form-control" style="max-width:260px;font-weight:600;">
+                                    <option value="daily_sales">1. Daily Sales Report</option>
+                                    <option value="weekly_sales">2. Weekly Sales Report</option>
+                                    <option value="monthly_sales">3. Monthly Sales Report</option>
+                                    <option value="sales_by_station">4. Sales by Station</option>
+                                    <option value="sales_by_product">5. Sales by Product</option>
+                                    <option value="customer_orders">6. Customer Order Report</option>
+                                    <option value="pending_orders">7. Pending Orders Report</option>
+                                    <option value="delivery_performance">8. Delivery Performance Report</option>
+                                    <option value="container_movements">9. Container Issuance &amp; Return Report</option>
+                                    <option value="outstanding_containers">10. Outstanding Container Report</option>
+                                    <option value="customer_deposits">11. Customer Deposit Summary</option>
+                                </select>
+                                <select id="reportStationFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Accessible Stations</option>
+                                </select>
+                                <input type="date" id="reportFromDate" class="form-control" style="max-width:155px;">
+                                <input type="date" id="reportToDate" class="form-control" style="max-width:155px;">
+                                <div class="search-box" style="max-width:220px;">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="reportSearchInput" class="form-control" placeholder="Search report rows...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="reportSummaryBanner" style="margin-bottom:16px;"></div>
+                        <div id="reportTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/reports.js"></script>
+</body>
+</html>
