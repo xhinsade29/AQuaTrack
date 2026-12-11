@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users &amp; Roles – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="alert-banner info">
+                    <div>
+                        <strong>User Management:</strong> Create, update (including email, password, role, station, and status), and delete staff accounts directly here. New accounts are immediately ready to sign in without email confirmation.
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="shield-check" style="width:18px;height:18px;"></i> Staff Accounts &amp; Role Assignments</h3>
+                        <button type="button" class="btn btn-primary" id="addUserBtn">
+                            <i data-lucide="user-plus" style="width:16px;height:16px;"></i> Create Staff Account
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="userSearchInput" class="form-control" placeholder="Search name or email...">
+                                </div>
+                                <select id="userRoleFilter" class="form-control" style="max-width:180px;">
+                                    <option value="">All Roles</option>
+                                    <option value="owner">Business Owner</option>
+                                    <option value="manager">Station Manager</option>
+                                    <option value="cashier">Cashier</option>
+                                    <option value="driver">Delivery Personnel</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="usersTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create Staff Account Modal (creates Auth user + Profile + Role/Station) -->
+    <div class="modal-backdrop" id="createUserModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Create New Staff Account</h3>
+                <button type="button" class="btn-icon" data-close-modal="createUserModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="createUserForm">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="newUserName">Full Name <span class="required">*</span></label>
+                            <input type="text" id="newUserName" class="form-control" placeholder="e.g. Juan Dela Cruz" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newUserEmail">Email Address <span class="required">*</span></label>
+                            <input type="email" id="newUserEmail" class="form-control" placeholder="staff@aquatrack.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newUserPassword">Password <span class="required">*</span></label>
+                            <div style="position:relative;">
+                                <input type="password" id="newUserPassword" class="form-control" style="padding-right:40px;" minlength="6" placeholder="Min. 6 characters" required>
+                                <button type="button" id="toggleNewUserPwBtn" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--text-muted);cursor:pointer;padding:4px;display:inline-flex;">
+                                    <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newUserRole">Role <span class="required">*</span></label>
+                            <select id="newUserRole" class="form-control" required>
+                                <option value="cashier">Cashier / Order Encoder</option>
+                                <option value="manager">Station Manager</option>
+                                <option value="driver">Delivery Personnel</option>
+                                <option value="owner">Business Owner / Admin</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newUserStation">Assigned Station</label>
+                            <select id="newUserStation" class="form-control">
+                                <option value="">None (All Stations for Owner)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newUserActive">Account Status</label>
+                            <select id="newUserActive" class="form-control">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="createUserModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="createUserBtn">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Role & Station Modal -->
+    <div class="modal-backdrop" id="userModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Staff Access</h3>
+                <button type="button" class="btn-icon" data-close-modal="userModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="userForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editUserId">
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="editUserName">Full Name <span class="required">*</span></label>
+                        <input type="text" id="editUserName" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="editUserEmail">Email Address <span class="required">*</span></label>
+                        <input type="email" id="editUserEmail" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="editUserPassword">New Password (Optional)</label>
+                        <input type="password" id="editUserPassword" class="form-control" minlength="6" placeholder="Leave blank to keep existing password">
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="editUserRole">Role <span class="required">*</span></label>
+                        <select id="editUserRole" class="form-control" required>
+                            <option value="owner">Business Owner / Admin</option>
+                            <option value="manager">Station Manager</option>
+                            <option value="cashier">Cashier / Order Encoder</option>
+                            <option value="driver">Delivery Personnel</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="editUserStation">Primary Assigned Station</label>
+                        <select id="editUserStation" class="form-control">
+                            <option value="">None (All Stations for Owner)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editUserActive">Account Status</label>
+                        <select id="editUserActive" class="form-control">
+                            <option value="true">Active</option>
+                            <option value="false">Inactive (Access Denied)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="userModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveUserBtn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/users.js"></script>
+</body>
+</html>
