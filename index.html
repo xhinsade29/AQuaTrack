@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaTrack – Multi-Station Water Refilling MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#F4F8FA;">
+    <div class="card" style="padding:36px 44px;text-align:center;max-width:420px;">
+        <div class="spinner" style="margin:0 auto 14px;width:28px;height:28px;"></div>
+        <h2 style="color:#15324B;font-size:18px;margin-bottom:6px;">AquaTrack MIS</h2>
+        <p class="text-muted" id="bootStatus">Verifying your session...</p>
+    </div>
+
+    <script type="module">
+        import { isSupabaseConfigured, getSupabaseClient } from './assets/js/supabase-config.js';
+        import { fetchCurrentProfile, getDefaultHomeForRole } from './assets/js/auth.js';
+
+        (async () => {
+            try {
+                if (!isSupabaseConfigured()) {
+                    window.location.replace('./login.html');
+                    return;
+                }
+                const supabase = getSupabaseClient();
+                const { data: { session } } = await supabase.auth.getSession();
+                if (!session) {
+                    window.location.replace('./login.html');
+                    return;
+                }
+                const profile = await fetchCurrentProfile(supabase, session.user.id);
+                if (!profile.is_active) {
+                    await supabase.auth.signOut();
+                    window.location.replace('./login.html');
+                    return;
+                }
+                window.location.replace(getDefaultHomeForRole(profile.role));
+            } catch (err) {
+                console.error(err);
+                window.location.replace('./login.html');
+            }
+        })();
+    </script>
+</body>
+</html>
