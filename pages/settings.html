@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="charts-grid">
+                    <!-- Deposit Policy -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="package-check" style="width:18px;height:18px;"></i> Container Deposit Policy</h3>
+                        </div>
+                        <form id="depositPolicyForm" class="card-body">
+                            <div class="form-group" style="margin-bottom:14px;">
+                                <label class="form-label" for="policyRequireDefault">Require Gallon Deposit by Default?</label>
+                                <select id="policyRequireDefault" class="form-control">
+                                    <option value="false">No – Optional / Customer-Owned Gallons Allowed</option>
+                                    <option value="true">Yes – Prompt for Deposit on New Issuances</option>
+                                </select>
+                                <span class="form-help">Configurable policy: not every gallon requires a security deposit.</span>
+                            </div>
+                            <div class="form-group" style="margin-bottom:14px;">
+                                <label class="form-label" for="policyDefaultDeposit">Default Deposit Amount per Gallon</label>
+                                <input type="number" id="policyDefaultDeposit" class="form-control" min="0" step="0.01" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom:16px;">
+                                <label class="form-label" for="policyAllowWaiver">Allow Staff to Waive Deposit?</label>
+                                <select id="policyAllowWaiver" class="form-control">
+                                    <option value="true">Yes – Waiver Permitted</option>
+                                    <option value="false">No – Strict Deposit Collection</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="savePolicyBtn">Save Deposit Policy</button>
+                        </form>
+                    </div>
+
+                    <!-- Business Info & Thresholds -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="sliders" style="width:18px;height:18px;"></i> Business &amp; Alert Settings</h3>
+                        </div>
+                        <form id="businessInfoForm" class="card-body">
+                            <div class="form-group" style="margin-bottom:12px;">
+                                <label class="form-label" for="bizName">Business Name <span class="required">*</span></label>
+                                <input type="text" id="bizName" class="form-control" required>
+                            </div>
+                            <div class="form-grid" style="margin-bottom:12px;">
+                                <div class="form-group">
+                                    <label class="form-label" for="bizCurrencySymbol">Currency Symbol</label>
+                                    <input type="text" id="bizCurrencySymbol" class="form-control" maxlength="5" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="threshOutstanding">High Outstanding Gallons Alert</label>
+                                    <input type="number" id="threshOutstanding" class="form-control" min="1" required>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom:16px;">
+                                <label class="form-label" for="bizFooter">Receipt Footer Note</label>
+                                <input type="text" id="bizFooter" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="saveBizBtn">Save Business Settings</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Product Catalog Management -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="droplets" style="width:18px;height:18px;"></i> Water Products &amp; Services</h3>
+                        <button type="button" class="btn btn-primary" id="addProductBtn">
+                            <i data-lucide="plus" style="width:16px;height:16px;"></i> Add Product
+                        </button>
+                    </div>
+                    <div class="card-body" id="productsTableContainer"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div class="modal-backdrop" id="productModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="productModalTitle">Add Product</h3>
+                <button type="button" class="btn-icon" data-close-modal="productModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="productForm">
+                <div class="modal-body">
+                    <input type="hidden" id="productId">
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="prodName">Product Name <span class="required">*</span></label>
+                        <input type="text" id="prodName" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="prodDesc">Description</label>
+                        <input type="text" id="prodDesc" class="form-control">
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="prodPrice">Unit Price <span class="required">*</span></label>
+                        <input type="number" id="prodPrice" class="form-control" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="prodRequiresContainer">Uses Reusable Gallon Container?</label>
+                        <select id="prodRequiresContainer" class="form-control">
+                            <option value="true">Yes (Counts toward delivery gallons)</option>
+                            <option value="false">No (Accessory / Service)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="prodActive">Status</label>
+                        <select id="prodActive" class="form-control">
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="productModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveProdBtn">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/settings.js"></script>
+</body>
+</html>
