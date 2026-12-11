@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/css/style.css">
+    <link rel="stylesheet" href="./assets/css/dashboard.css">
+    <link rel="stylesheet" href="./assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="auth-page">
+    <div class="auth-wrapper">
+        <section class="auth-hero">
+            <div>
+                <div class="auth-hero-brand">
+                    <div class="brand-logo">
+                        <i data-lucide="droplets" style="width:22px;height:22px;"></i>
+                    </div>
+                    <div>
+                        <strong style="font-size:18px;letter-spacing:-0.01em;">AquaTrack</strong>
+                        <div style="font-size:11.5px;color:#9BB5CB;">Multi-Station Water Refilling MIS</div>
+                    </div>
+                </div>
+                <h1>Manage Stations, Orders, Gallons &amp; Deliveries in One Place</h1>
+                <p>Built for multi-branch water refilling operations with strict container accountability and real-time business intelligence.</p>
+                <ul class="auth-features">
+                    <li><i data-lucide="check-circle-2" style="width:17px;height:17px;color:#4FD1C5;"></i> Multi-station sales &amp; order tracking</li>
+                    <li><i data-lucide="check-circle-2" style="width:17px;height:17px;color:#4FD1C5;"></i> Ledger-based reusable gallon &amp; deposit control</li>
+                    <li><i data-lucide="check-circle-2" style="width:17px;height:17px;color:#4FD1C5;"></i> Driver dispatch &amp; empty container collection</li>
+                    <li><i data-lucide="check-circle-2" style="width:17px;height:17px;color:#4FD1C5;"></i> Role-based access backed by Supabase RLS</li>
+                </ul>
+            </div>
+            <div style="font-size:12px;color:#8EAAC0;margin-top:24px;">
+                Secure Supabase Auth &amp; PostgreSQL Backend
+            </div>
+        </section>
+
+        <section class="auth-panel">
+            <div id="activeSessionBanner" class="alert-banner info" style="display:none;margin-bottom:18px;flex-direction:column;align-items:flex-start;gap:10px;">
+                <div id="activeSessionText" style="font-size:12.5px;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="#" id="continueSessionBtn" class="btn btn-sm btn-primary">Continue to Workspace</a>
+                    <button type="button" id="switchAccountBtn" class="btn btn-sm btn-outline">Sign Out</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom:24px;">
+                <h2 style="font-size:22px;font-weight:700;color:var(--secondary);margin-bottom:4px;">Sign In</h2>
+                <p class="text-muted" style="font-size:13px;">Enter your staff credentials to access your station workspace.</p>
+            </div>
+
+            <form id="signinForm" class="form-group" style="gap:16px;">
+                <div class="form-group">
+                    <label class="form-label" for="signinEmail">Email Address <span class="required">*</span></label>
+                    <input type="email" id="signinEmail" class="form-control" placeholder="name@aquatrack.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="signinPassword">Password <span class="required">*</span></label>
+                    <div style="position:relative;">
+                        <input type="password" id="signinPassword" class="form-control" style="padding-right:40px;" placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" id="togglePasswordBtn" aria-label="Show password" title="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--text-muted);cursor:pointer;padding:4px;display:inline-flex;align-items:center;justify-content:center;">
+                            <i data-lucide="eye" style="width:18px;height:18px;"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="signinSubmitBtn" style="width:100%;padding:11px;margin-top:4px;">
+                    <i data-lucide="log-in" style="width:16px;height:16px;"></i> Sign In to AquaTrack
+                </button>
+            </form>
+
+            <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+                Need an account or role update? Contact your Business Owner / Administrator.
+            </div>
+        </section>
+    </div>
+
+    <script type="module">
+        import {
+            getSupabaseClient,
+            isSupabaseConfigured
+        } from './assets/js/supabase-config.js';
+        import {
+            fetchCurrentProfile,
+            getDefaultHomeForRole,
+            ROLE_LABELS,
+            signInWithEmail
+        } from './assets/js/auth.js';
+        import {
+            escapeHtml,
+            refreshIcons,
+            showToast
+        } from './assets/js/utilities.js';
+
+        refreshIcons();
+
+        const signinForm = document.getElementById('signinForm');
+        const passwordInput = document.getElementById('signinPassword');
+        const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+        const activeBanner = document.getElementById('activeSessionBanner');
+
+        togglePasswordBtn.addEventListener('click', () => {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            togglePasswordBtn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+            togglePasswordBtn.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" style="width:18px;height:18px;"></i>`;
+            refreshIcons();
+        });
+
+        if (isSupabaseConfigured()) {
+            try {
+                const supabase = getSupabaseClient();
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session) {
+                    const profile = await fetchCurrentProfile(supabase, session.user.id);
+                    if (profile.is_active) {
+                        const roleLabel = ROLE_LABELS[profile.role] || profile.role;
+                        document.getElementById('activeSessionText').innerHTML =
+                            `Currently signed in as <strong>${escapeHtml(profile.full_name)}</strong> (${escapeHtml(roleLabel)}). Sign in below to switch accounts.`;
+                        document.getElementById('continueSessionBtn').href = getDefaultHomeForRole(profile.role);
+                        activeBanner.style.display = 'flex';
+
+                        document.getElementById('switchAccountBtn').addEventListener('click', async () => {
+                            await supabase.auth.signOut({ scope: 'local' });
+                            activeBanner.style.display = 'none';
+                            showToast('Signed Out', 'You can now sign in with another account.', 'info');
+                        });
+                    }
+                }
+            } catch (err) {
+                console.warn('Session check skipped:', err.message);
+            }
+        }
+
+        signinForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isSupabaseConfigured()) {
+                showToast(
+                    'Supabase Not Configured',
+                    'Please set your Supabase URL and Anon Key in assets/js/supabase-config.js.',
+                    'error'
+                );
+                return;
+            }
+            const btn = document.getElementById('signinSubmitBtn');
+            btn.disabled = true;
+            try {
+                const email = document.getElementById('signinEmail').value.trim();
+                const password = document.getElementById('signinPassword').value;
+                const { profile } = await signInWithEmail(email, password);
+                showToast('Welcome Back', `Signed in as ${profile.full_name}`, 'success');
+                window.location.href = getDefaultHomeForRole(profile.role);
+            } catch (err) {
+                showToast('Sign In Failed', err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
