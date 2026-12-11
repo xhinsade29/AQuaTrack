@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Container Tracking – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <!-- Deposit Policy Notice -->
+                <div class="alert-banner info" id="depositPolicyBanner">
+                    <div id="depositPolicyText">Loading container deposit policy...</div>
+                </div>
+
+                <!-- 5 Summary KPIs -->
+                <div class="kpi-grid-5">
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Issued</div><div class="kpi-value" id="kpiContIssued">0</div></div>
+                        <div class="kpi-icon"><i data-lucide="arrow-up-right"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Returned</div><div class="kpi-value" id="kpiContReturned">0</div></div>
+                        <div class="kpi-icon success"><i data-lucide="arrow-down-left"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Outstanding</div><div class="kpi-value" id="kpiContOutstanding">0</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="package"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Deposits Received</div><div class="kpi-value" id="kpiDepReceived">₱0.00</div></div>
+                        <div class="kpi-icon navy"><i data-lucide="piggy-bank"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Deposits Refunded</div><div class="kpi-value" id="kpiDepRefunded">₱0.00</div></div>
+                        <div class="kpi-icon danger"><i data-lucide="undo-2"></i></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="tabs-bar" style="border-bottom:none;padding:0;">
+                            <button type="button" class="tab-btn active" data-cont-tab="balances">Customer Outstanding Balances</button>
+                            <button type="button" class="tab-btn" data-cont-tab="history">Container Movement History</button>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="recordContTxBtn">
+                            <i data-lucide="plus" style="width:16px;height:16px;"></i> Record Container / Deposit
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="contSearchInput" class="form-control" placeholder="Search customer, code, order #...">
+                                </div>
+                                <select id="contStationFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Stations</option>
+                                </select>
+                                <select id="contBalanceFilter" class="form-control" style="max-width:200px;">
+                                    <option value="unreturned">Unreturned Gallons (&gt; 0)</option>
+                                    <option value="all">All Customers</option>
+                                </select>
+                                <select id="contTypeFilter" class="form-control" style="max-width:190px;display:none;">
+                                    <option value="">All Transaction Types</option>
+                                    <option value="Issued">Issued</option>
+                                    <option value="Returned">Returned</option>
+                                    <option value="Deposit Received">Deposit Received</option>
+                                    <option value="Deposit Refunded">Deposit Refunded</option>
+                                    <option value="Adjustment">Adjustment</option>
+                                    <option value="Lost/Damaged">Lost/Damaged</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="containersTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Record Container / Deposit Transaction Modal -->
+    <div class="modal-backdrop" id="containerTxModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Record Container / Deposit Transaction</h3>
+                <button type="button" class="btn-icon" data-close-modal="containerTxModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="containerTxForm">
+                <div class="modal-body">
+                    <div id="customerLiveBalanceBox" class="alert-banner info" style="margin-bottom:14px;display:none;"></div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="ctCustomer">Customer <span class="required">*</span></label>
+                            <select id="ctCustomer" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ctStation">Station <span class="required">*</span></label>
+                            <select id="ctStation" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ctType">Transaction Type <span class="required">*</span></label>
+                            <select id="ctType" class="form-control" required>
+                                <option value="Issued">Issued (Gallons Out)</option>
+                                <option value="Returned">Returned (Empty Gallons In)</option>
+                                <option value="Deposit Received">Deposit Received</option>
+                                <option value="Deposit Refunded">Deposit Refunded</option>
+                                <option value="Adjustment" data-auth-only="true">Adjustment (Manager/Owner)</option>
+                                <option value="Lost/Damaged" data-auth-only="true">Lost/Damaged Write-Off (Manager/Owner)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ctOrder">Related Order (Optional)</label>
+                            <select id="ctOrder" class="form-control">
+                                <option value="">None / Standalone</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="ctDirectionGroup" style="display:none;">
+                            <label class="form-label" for="ctDirection">Adjustment Direction <span class="required">*</span></label>
+                            <select id="ctDirection" class="form-control">
+                                <option value="increase">Increase Outstanding (+)</option>
+                                <option value="decrease">Decrease Outstanding (-)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="ctQtyGroup">
+                            <label class="form-label" for="ctQuantity">Container Quantity <span class="required">*</span></label>
+                            <input type="number" id="ctQuantity" class="form-control" min="1" step="1" value="1">
+                        </div>
+                        <div class="form-group" id="ctDepositGroup" style="display:none;">
+                            <label class="form-label" for="ctDepositAmount">Deposit Amount <span class="required">*</span></label>
+                            <input type="number" id="ctDepositAmount" class="form-control" min="0.01" step="0.01">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="ctRemarks">Remarks / Audit Reason <span class="required" id="ctRemarksReq" style="display:none;">*</span></label>
+                            <textarea id="ctRemarks" class="form-control" placeholder="Notes or mandatory reason for adjustments / lost gallons..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="containerTxModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveContTxBtn">Record Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/containers.js"></script>
+</body>
+</html>
