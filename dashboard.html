@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/css/style.css">
+    <link rel="stylesheet" href="./assets/css/dashboard.css">
+    <link rel="stylesheet" href="./assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <!-- Filter Bar -->
+                <div class="card">
+                    <div class="card-body" style="padding:14px 20px;">
+                        <div class="toolbar" style="margin-bottom:0;">
+                            <div class="toolbar-filters">
+                                <select id="dashStationFilter" class="form-control" style="max-width:220px;">
+                                    <option value="">All Accessible Stations</option>
+                                </select>
+                                <select id="dashDatePreset" class="form-control" style="max-width:190px;">
+                                    <option value="today">Today</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month" selected>This Month</option>
+                                    <option value="custom">Custom Date Range</option>
+                                </select>
+                                <div id="customRangeInputs" style="display:none;gap:8px;align-items:center;">
+                                    <input type="date" id="dashFromDate" class="form-control" style="max-width:155px;">
+                                    <span class="text-muted">to</span>
+                                    <input type="date" id="dashToDate" class="form-control" style="max-width:155px;">
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline" id="refreshDashBtn">
+                                <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8 KPI Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Total Sales Today</div><div class="kpi-value" id="kpiSalesToday">₱0.00</div><div class="kpi-sub" id="kpiSalesPeriodSub">Period: ₱0.00</div></div>
+                        <div class="kpi-icon success"><i data-lucide="banknote"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Total Orders Today</div><div class="kpi-value" id="kpiOrdersToday">0</div><div class="kpi-sub" id="kpiOrdersPeriodSub">Period: 0</div></div>
+                        <div class="kpi-icon"><i data-lucide="shopping-bag"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Pending Orders</div><div class="kpi-value" id="kpiPendingOrders">0</div><div class="kpi-sub">Active queue</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="clock"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Completed Deliveries</div><div class="kpi-value" id="kpiCompletedDel">0</div><div class="kpi-sub">In selected period</div></div>
+                        <div class="kpi-icon success"><i data-lucide="package-check"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Pending Deliveries</div><div class="kpi-value" id="kpiPendingDel">0</div><div class="kpi-sub">Unassigned / Out</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="truck"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Outstanding Containers</div><div class="kpi-value" id="kpiOutstandingCont">0</div><div class="kpi-sub">Gallons with customers</div></div>
+                        <div class="kpi-icon danger"><i data-lucide="package"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Total Customers</div><div class="kpi-value" id="kpiTotalCustomers">0</div><div class="kpi-sub">Active accounts</div></div>
+                        <div class="kpi-icon navy"><i data-lucide="users"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Active Stations</div><div class="kpi-value" id="kpiActiveStations">0</div><div class="kpi-sub">Operational branches</div></div>
+                        <div class="kpi-icon"><i data-lucide="building-2"></i></div>
+                    </div>
+                </div>
+
+                <!-- 7 Business Intelligence Charts -->
+                <div class="charts-grid">
+                    <!-- Chart 1: Sales Trend (Daily/Weekly/Monthly) -->
+                    <div class="card chart-card-wide">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="trending-up" style="width:18px;height:18px;"></i> Sales Trend</h3>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn btn-sm btn-primary" data-trend-mode="daily">Daily</button>
+                                <button type="button" class="btn btn-sm btn-outline" data-trend-mode="weekly">Weekly</button>
+                                <button type="button" class="btn btn-sm btn-outline" data-trend-mode="monthly">Monthly</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapSalesTrend"><canvas id="chartSalesTrend"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Sales by Station -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="building-2" style="width:18px;height:18px;"></i> Sales Comparison by Station</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapSalesStation"><canvas id="chartSalesStation"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 3: Orders by Status -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="pie-chart" style="width:18px;height:18px;"></i> Orders by Status</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapOrdersStatus"><canvas id="chartOrdersStatus"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 4: Best-Selling Products -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="droplets" style="width:18px;height:18px;"></i> Best-Selling Water Products</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapTopProducts"><canvas id="chartTopProducts"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 5: Delivery Volume by Route / Service Area -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="map" style="width:18px;height:18px;"></i> Delivery Volume by Service Area</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapDeliveryArea"><canvas id="chartDeliveryArea"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 6: Container Issuance vs Return -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="repeat" style="width:18px;height:18px;"></i> Container Issuance vs Return</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapContFlow"><canvas id="chartContFlow"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 7: Outstanding Container Balances -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i data-lucide="package" style="width:18px;height:18px;"></i> Top Outstanding Container Balances</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="chartWrapOutstanding"><canvas id="chartOutstanding"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operational Exceptions Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="alert-octagon" style="width:18px;height:18px;color:var(--danger);"></i> Operational Exceptions &amp; Decision Alerts</h3>
+                    </div>
+                    <div class="card-body" id="exceptionsContainer"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="./assets/js/dashboard.js"></script>
+</body>
+</html>
