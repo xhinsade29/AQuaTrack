@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales &amp; Payments – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Today's Sales</div><div class="kpi-value" id="kpiSalesToday">₱0.00</div></div>
+                        <div class="kpi-icon success"><i data-lucide="banknote"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">This Month Sales</div><div class="kpi-value" id="kpiSalesMonth">₱0.00</div></div>
+                        <div class="kpi-icon"><i data-lucide="trending-up"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Transactions</div><div class="kpi-value" id="kpiTxCount">0</div></div>
+                        <div class="kpi-icon navy"><i data-lucide="receipt"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Unpaid / Partial Orders</div><div class="kpi-value" id="kpiPendingPaymentCount">0</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="alert-circle"></i></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="receipt" style="width:18px;height:18px;"></i> Sales Transactions</h3>
+                        <button type="button" class="btn btn-primary" id="recordPaymentBtn">
+                            <i data-lucide="credit-card" style="width:16px;height:16px;"></i> Record Payment
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="salesSearchInput" class="form-control" placeholder="Search TXN #, Order #, customer...">
+                                </div>
+                                <select id="salesStationFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Stations</option>
+                                </select>
+                                <select id="salesMethodFilter" class="form-control" style="max-width:160px;">
+                                    <option value="">All Methods</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="GCash">GCash</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <select id="salesStatusFilter" class="form-control" style="max-width:160px;">
+                                    <option value="">All Status</option>
+                                    <option value="Paid">Paid</option>
+                                    <option value="Partially Paid">Partially Paid</option>
+                                    <option value="Unpaid">Unpaid</option>
+                                    <option value="Refunded">Refunded</option>
+                                </select>
+                                <input type="date" id="salesFromDate" class="form-control" style="max-width:155px;" title="From Date">
+                                <input type="date" id="salesToDate" class="form-control" style="max-width:155px;" title="To Date">
+                            </div>
+                        </div>
+                        <div id="salesTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Record Payment Modal -->
+    <div class="modal-backdrop" id="paymentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Record Order Payment</h3>
+                <button type="button" class="btn-icon" data-close-modal="paymentModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="paymentForm">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label" for="payOrderSelect">Select Order <span class="required">*</span></label>
+                            <select id="payOrderSelect" class="form-control" required></select>
+                            <div class="form-help" id="payOrderBalanceHelp"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payDiscount">Discount</label>
+                            <input type="number" id="payDiscount" class="form-control" min="0" step="0.01" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payAmount">Amount Tendered / Paid <span class="required">*</span></label>
+                            <input type="number" id="payAmount" class="form-control" min="0.01" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payMethod">Payment Method <span class="required">*</span></label>
+                            <select id="payMethod" class="form-control" required>
+                                <option value="Cash">Cash</option>
+                                <option value="GCash">GCash</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payReference">Reference Number</label>
+                            <input type="text" id="payReference" class="form-control" placeholder="GCash / Bank Ref # (optional)">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="payNotes">Payment Notes</label>
+                            <textarea id="payNotes" class="form-control" placeholder="Optional remarks..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="paymentModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="submitPaymentBtn">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Refund / Correction Modal (Owner / Manager) -->
+    <div class="modal-backdrop" id="correctionModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">Refund / Payment Correction</h3>
+                <button type="button" class="btn-icon" data-close-modal="correctionModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="correctionForm">
+                <div class="modal-body">
+                    <input type="hidden" id="corrSaleId">
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="corrType">Adjustment Type <span class="required">*</span></label>
+                        <select id="corrType" class="form-control" required>
+                            <option value="Refund">Refund (decreases paid amount)</option>
+                            <option value="Correction">Correction</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="corrAmount">Amount <span class="required">*</span></label>
+                        <input type="number" id="corrAmount" class="form-control" step="0.01" required>
+                        <div class="form-help">For Refunds, enter a positive amount to refund (automatically deducted). For upward Corrections, enter positive; for downward, negative.</div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="corrMethod">Method</label>
+                        <select id="corrMethod" class="form-control">
+                            <option value="Cash">Cash</option>
+                            <option value="GCash">GCash</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="corrReason">Audit Reason <span class="required">*</span></label>
+                        <textarea id="corrReason" class="form-control" required placeholder="Mandatory reason for audit trail..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="correctionModal">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="submitCorrBtn">Apply Adjustment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Transaction Detail & Receipt Modal -->
+    <div class="modal-backdrop" id="receiptModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="receiptModalTitle">Transaction Receipt</h3>
+                <button type="button" class="btn-icon" data-close-modal="receiptModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <div class="modal-body" id="receiptBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="window.print()">
+                    <i data-lucide="printer" style="width:15px;height:15px;"></i> Print Receipt
+                </button>
+                <button type="button" class="btn btn-outline" data-close-modal="receiptModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/sales.js"></script>
+</body>
+</html>
