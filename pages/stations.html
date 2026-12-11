@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stations – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="kpi-grid" id="stationsSummaryKpis">
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Total Stations</div>
+                            <div class="kpi-value" id="kpiTotalStations">0</div>
+                        </div>
+                        <div class="kpi-icon"><i data-lucide="building-2"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Active Stations</div>
+                            <div class="kpi-value" id="kpiActiveStations">0</div>
+                        </div>
+                        <div class="kpi-icon success"><i data-lucide="check-circle-2"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Inactive Stations</div>
+                            <div class="kpi-value" id="kpiInactiveStations">0</div>
+                        </div>
+                        <div class="kpi-icon danger"><i data-lucide="pause-circle"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-label">Total Branch Sales</div>
+                            <div class="kpi-value" id="kpiStationSalesTotal">₱0.00</div>
+                        </div>
+                        <div class="kpi-icon navy"><i data-lucide="wallet"></i></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="building-2" style="width:18px;height:18px;"></i> Station Directory</h3>
+                        <button type="button" class="btn btn-primary" id="addStationBtn" style="display:none;">
+                            <i data-lucide="plus" style="width:16px;height:16px;"></i> Add Station
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="stationSearchInput" class="form-control" placeholder="Search station code, name, address...">
+                                </div>
+                                <select id="stationStatusFilter" class="form-control" style="max-width:180px;">
+                                    <option value="">All Statuses</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="stationsTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add/Edit Station Modal -->
+    <div class="modal-backdrop" id="stationFormModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="stationModalTitle">Add Station</h3>
+                <button type="button" class="btn-icon" data-close-modal="stationFormModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="stationForm">
+                <div class="modal-body">
+                    <input type="hidden" id="stationId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="stationCode">Station Code</label>
+                            <input type="text" id="stationCode" class="form-control" placeholder="Auto-generated if blank (e.g. STN-004)">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stationName">Station Name <span class="required">*</span></label>
+                            <input type="text" id="stationName" class="form-control" placeholder="e.g. AquaTrack West Branch" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="stationAddress">Address <span class="required">*</span></label>
+                            <input type="text" id="stationAddress" class="form-control" placeholder="Complete station street & barangay" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stationContact">Contact Number</label>
+                            <input type="text" id="stationContact" class="form-control" placeholder="0917-000-0000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stationManager">Assigned Manager</label>
+                            <select id="stationManager" class="form-control">
+                                <option value="">Unassigned</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stationStatus">Status <span class="required">*</span></label>
+                            <select id="stationStatus" class="form-control" required>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="stationFormModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveStationBtn">Save Station</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Station Details & Performance Modal -->
+    <div class="modal-backdrop" id="stationDetailModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3 class="modal-title" id="stationDetailTitle">Station Performance</h3>
+                <button type="button" class="btn-icon" data-close-modal="stationDetailModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <div class="modal-body" id="stationDetailBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="stationDetailModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/stations.js"></script>
+</body>
+</html>
