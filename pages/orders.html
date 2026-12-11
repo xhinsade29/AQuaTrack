@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Total Orders</div><div class="kpi-value" id="kpiTotalOrders">0</div></div>
+                        <div class="kpi-icon"><i data-lucide="shopping-bag"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Pending / Active</div><div class="kpi-value" id="kpiPendingOrders">0</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="clock"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Completed Orders</div><div class="kpi-value" id="kpiCompletedOrders">0</div></div>
+                        <div class="kpi-icon success"><i data-lucide="check-circle-2"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Total Order Value</div><div class="kpi-value" id="kpiOrdersAmount">₱0.00</div></div>
+                        <div class="kpi-icon navy"><i data-lucide="banknote"></i></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="shopping-bag" style="width:18px;height:18px;"></i> Customer Orders</h3>
+                        <button type="button" class="btn btn-primary" id="newOrderBtn">
+                            <i data-lucide="plus" style="width:16px;height:16px;"></i> Create Order
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="orderSearchInput" class="form-control" placeholder="Search order #, customer name...">
+                                </div>
+                                <select id="orderStationFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Stations</option>
+                                </select>
+                                <select id="orderStatusFilter" class="form-control" style="max-width:180px;">
+                                    <option value="">All Statuses</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Confirmed">Confirmed</option>
+                                    <option value="Preparing">Preparing</option>
+                                    <option value="Ready for Pickup">Ready for Pickup</option>
+                                    <option value="Assigned for Delivery">Assigned for Delivery</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                                <select id="orderFulfilmentFilter" class="form-control" style="max-width:160px;">
+                                    <option value="">All Fulfilment</option>
+                                    <option value="Pickup">Pickup</option>
+                                    <option value="Delivery">Delivery</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="ordersTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create / Edit Order Modal -->
+    <div class="modal-backdrop" id="orderFormModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3 class="modal-title" id="orderModalTitle">Create Customer Order</h3>
+                <button type="button" class="btn-icon" data-close-modal="orderFormModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="orderForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editOrderId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="orderCustomer">Customer <span class="required">*</span></label>
+                            <select id="orderCustomer" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="orderStation">Station <span class="required">*</span></label>
+                            <select id="orderStation" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="orderSource">Order Source <span class="required">*</span></label>
+                            <select id="orderSource" class="form-control" required>
+                                <option value="Walk-in">Walk-in</option>
+                                <option value="Phone">Phone</option>
+                                <option value="Text">Text</option>
+                                <option value="Online">Online</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="orderFulfilment">Fulfilment Type <span class="required">*</span></label>
+                            <select id="orderFulfilment" class="form-control" required>
+                                <option value="Pickup">Pickup</option>
+                                <option value="Delivery">Delivery</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:18px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <label class="form-label">Order Items <span class="required">*</span></label>
+                            <button type="button" class="btn btn-sm btn-outline" id="addOrderItemBtn">
+                                <i data-lucide="plus" style="width:14px;height:14px;"></i> Add Product Line
+                            </button>
+                        </div>
+                        <div id="orderItemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top:16px;align-items:end;">
+                        <div class="form-group">
+                            <label class="form-label" for="orderDiscount">Discount Amount</label>
+                            <input type="number" id="orderDiscount" class="form-control" min="0" step="0.01" value="0">
+                        </div>
+                        <div class="card" style="padding:12px 16px;background:var(--bg);">
+                            <div style="display:flex;justify-content:space-between;font-size:13px;">
+                                <span>Subtotal:</span><strong id="orderSubtotalDisplay">₱0.00</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;font-size:15.5px;margin-top:4px;color:var(--secondary);">
+                                <strong>Total Amount:</strong><strong id="orderTotalDisplay">₱0.00</strong>
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="orderRemarks">Remarks / Delivery Notes</label>
+                            <textarea id="orderRemarks" class="form-control" placeholder="Optional instructions or landmark notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="orderFormModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveOrderBtn">Submit Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Details & Workflow Actions Modal -->
+    <div class="modal-backdrop" id="orderDetailModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3 class="modal-title" id="orderDetailTitle">Order Details</h3>
+                <button type="button" class="btn-icon" data-close-modal="orderDetailModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <div class="modal-body" id="orderDetailBody"></div>
+            <div class="modal-footer" id="orderDetailFooter">
+                <button type="button" class="btn btn-outline" data-close-modal="orderDetailModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Order Status / Cancel Modal -->
+    <div class="modal-backdrop" id="orderStatusModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">Update Order Status</h3>
+                <button type="button" class="btn-icon" data-close-modal="orderStatusModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="orderStatusForm">
+                <div class="modal-body">
+                    <input type="hidden" id="statusOrderId">
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label class="form-label" for="nextOrderStatus">New Status <span class="required">*</span></label>
+                        <select id="nextOrderStatus" class="form-control" required>
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Preparing">Preparing</option>
+                            <option value="Ready for Pickup">Ready for Pickup</option>
+                            <option value="Assigned for Delivery">Assigned for Delivery</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="cancelReasonGroup" style="display:none;">
+                        <label class="form-label" for="cancelReasonInput">Cancellation Reason <span class="required">*</span></label>
+                        <textarea id="cancelReasonInput" class="form-control" placeholder="State the reason for cancelling this order..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="orderStatusModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="confirmStatusBtn">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/orders.js"></script>
+</body>
+</html>
