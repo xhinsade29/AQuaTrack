@@ -1,4 +1,5 @@
 {
+  "framework": null,
   "buildCommand": "node scripts/build-config.mjs",
   "outputDirectory": "."
 }
