@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deliveries – AquaTrack MIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar"></aside>
+        <div class="main-wrapper">
+            <header class="topbar" id="appTopbar"></header>
+            <main class="page-content">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Pending Assignment</div><div class="kpi-value" id="kpiDelPendingAssign">0</div></div>
+                        <div class="kpi-icon warning"><i data-lucide="user-plus"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Active / Out for Delivery</div><div class="kpi-value" id="kpiDelActive">0</div></div>
+                        <div class="kpi-icon"><i data-lucide="truck"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Completed Deliveries</div><div class="kpi-value" id="kpiDelDelivered">0</div></div>
+                        <div class="kpi-icon success"><i data-lucide="check-circle-2"></i></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div><div class="kpi-label">Failed / Rescheduled</div><div class="kpi-value" id="kpiDelFailed">0</div></div>
+                        <div class="kpi-icon danger"><i data-lucide="alert-triangle"></i></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i data-lucide="truck" style="width:18px;height:18px;"></i> Delivery Dispatch &amp; Fulfilment</h3>
+                        <button type="button" class="btn btn-outline" id="manageDriversBtn" style="display:none;">
+                            <i data-lucide="users" style="width:16px;height:16px;"></i> Manage Drivers
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="toolbar-filters">
+                                <div class="search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="delSearchInput" class="form-control" placeholder="Search delivery #, order #, customer, area...">
+                                </div>
+                                <select id="delStationFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Stations</option>
+                                </select>
+                                <select id="delStatusFilter" class="form-control" style="max-width:190px;">
+                                    <option value="">All Delivery Statuses</option>
+                                    <option value="Pending Assignment">Pending Assignment</option>
+                                    <option value="Assigned">Assigned</option>
+                                    <option value="Out for Delivery">Out for Delivery</option>
+                                    <option value="Delivered">Delivered</option>
+                                    <option value="Failed">Failed</option>
+                                    <option value="Rescheduled">Rescheduled</option>
+                                </select>
+                                <input type="date" id="delDateFilter" class="form-control" style="max-width:160px;" title="Scheduled Date">
+                            </div>
+                        </div>
+                        <div id="deliveriesTableContainer"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Assign Driver & Route Modal (Owner / Manager) -->
+    <div class="modal-backdrop" id="assignDeliveryModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="assignModalTitle">Assign Delivery</h3>
+                <button type="button" class="btn-icon" data-close-modal="assignDeliveryModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="assignDeliveryForm">
+                <div class="modal-body">
+                    <input type="hidden" id="assignDeliveryId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="assignDriverSelect">Assigned Driver <span class="required">*</span></label>
+                            <select id="assignDriverSelect" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="assignDate">Scheduled Date <span class="required">*</span></label>
+                            <input type="date" id="assignDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="assignServiceArea">Service Area / Route <span class="required">*</span></label>
+                            <input type="text" id="assignServiceArea" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="assignContainersCount">Gallons to Deliver <span class="required">*</span></label>
+                            <input type="number" id="assignContainersCount" class="form-control" min="0" step="1" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="assignRemarks">Dispatch Remarks</label>
+                            <textarea id="assignRemarks" class="form-control" placeholder="Landmark or delivery notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="assignDeliveryModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="confirmAssignBtn">Assign Driver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Update Delivery Progress / Complete / Fail Modal -->
+    <div class="modal-backdrop" id="updateDeliveryModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="updateDelModalTitle">Update Delivery Status</h3>
+                <button type="button" class="btn-icon" data-close-modal="updateDeliveryModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="updateDeliveryForm">
+                <div class="modal-body">
+                    <input type="hidden" id="updDeliveryId">
+                    <div id="updDeliverySummary" class="alert-banner info" style="margin-bottom:14px;"></div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="updDeliveryStatus">Delivery Status <span class="required">*</span></label>
+                            <select id="updDeliveryStatus" class="form-control" required>
+                                <option value="Out for Delivery">Picked Up / Out for Delivery</option>
+                                <option value="Delivered">Delivered (Completed)</option>
+                                <option value="Failed">Failed</option>
+                                <option value="Rescheduled">Rescheduled</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="updEmptiesGroup" style="display:none;">
+                            <label class="form-label" for="updEmptyCollected">Empty Gallons Collected <span class="required">*</span></label>
+                            <input type="number" id="updEmptyCollected" class="form-control" min="0" step="1" value="0">
+                            <span class="form-help">Automatically updates customer container return balance.</span>
+                        </div>
+                        <div class="form-group full-width" id="updFailureGroup" style="display:none;">
+                            <label class="form-label" for="updFailureReason">Failure Reason <span class="required">*</span></label>
+                            <input type="text" id="updFailureReason" class="form-control" placeholder="e.g. Customer unavailable, closed gate, wrong address">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="updDelRemarks">Delivery Remarks</label>
+                            <textarea id="updDelRemarks" class="form-control" placeholder="Optional delivery notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="updateDeliveryModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveDelProgressBtn">Save Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Update Gallon Status Modal (Pickup & Post-Delivery Container Tracking) -->
+    <div class="modal-backdrop" id="gallonStatusModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="gallonModalTitle">Update Gallon Status</h3>
+                <button type="button" class="btn-icon" data-close-modal="gallonStatusModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <form id="gallonStatusForm">
+                <div class="modal-body">
+                    <input type="hidden" id="galDeliveryId">
+                    <div id="galSummaryBanner" class="alert-banner info" style="margin-bottom:14px;"></div>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label" for="galActionType">Gallon Status Update <span class="required">*</span></label>
+                            <select id="galActionType" class="form-control" required>
+                                <option value="Returned">Empty Gallons Collected / Returned (Pickup / Post-Delivery)</option>
+                                <option value="Issued">Filled Gallons Delivered / Issued</option>
+                                <option value="Swap">Swap (Delivered Filled + Collected Empties)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="galIssuedGroup" style="display:none;">
+                            <label class="form-label" for="galIssuedQty">Filled Gallons Issued <span class="required">*</span></label>
+                            <input type="number" id="galIssuedQty" class="form-control" min="0" step="1" value="0">
+                        </div>
+                        <div class="form-group" id="galReturnedGroup">
+                            <label class="form-label" for="galReturnedQty">Empty Gallons Returned <span class="required">*</span></label>
+                            <input type="number" id="galReturnedQty" class="form-control" min="0" step="1" value="1">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="galRemarks">Remarks</label>
+                            <textarea id="galRemarks" class="form-control" placeholder="e.g. Picked up empty gallons after delivery..."></textarea>
+                        </div>
+                    </div>
+                    <div id="galOrderHistory" style="margin-top:14px;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="gallonStatusModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveGallonStatusBtn">Save Gallon Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drivers Directory Modal (Owner / Manager) -->
+    <div class="modal-backdrop" id="driversModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Delivery Drivers</h3>
+                <button type="button" class="btn-icon" data-close-modal="driversModal"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addDriverForm" class="form-grid" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+                    <div class="form-group">
+                        <label class="form-label" for="newDriverName">Driver Name <span class="required">*</span></label>
+                        <input type="text" id="newDriverName" class="form-control" placeholder="Full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="newDriverContact">Contact Number</label>
+                        <input type="text" id="newDriverContact" class="form-control" placeholder="0917-000-0000">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="newDriverStation">Station</label>
+                        <select id="newDriverStation" class="form-control"></select>
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary" id="addDriverBtn">Add Driver</button>
+                    </div>
+                </form>
+                <div id="driversListContainer"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="driversModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../assets/js/deliveries.js"></script>
+</body>
+</html>
